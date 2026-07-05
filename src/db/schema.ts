@@ -37,6 +37,7 @@ export interface FeedbackJson {
   category: string;
   content: string;
   order: number;
+  questionKey?: string;
 }
 
 export const cases = pgTable("cases", {

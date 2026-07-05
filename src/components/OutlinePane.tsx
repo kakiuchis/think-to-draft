@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Loader2 } from "lucide-react";
 import { ChapterJson } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -8,9 +9,10 @@ interface OutlinePaneProps {
   chapters: ChapterJson[];
   onToggleChapter: (chapterId: string, isEnabled: boolean) => void;
   disabled: boolean;
+  isGenerating?: boolean;
 }
 
-export function OutlinePane({ chapters, onToggleChapter, disabled }: OutlinePaneProps) {
+export function OutlinePane({ chapters, onToggleChapter, disabled, isGenerating = false }: OutlinePaneProps) {
   const [copied, setCopied] = useState(false);
 
   function copyOutline() {
@@ -39,7 +41,21 @@ export function OutlinePane({ chapters, onToggleChapter, disabled }: OutlinePane
           {copied ? "✓ 完了" : "コピー"}
         </button>
       </div>
-      <div className="flex-1 overflow-y-auto p-3">
+      <div className="relative flex-1 overflow-y-auto p-3">
+        {isGenerating && (
+          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-white/85 backdrop-blur-[1px]">
+            <Loader2 className="w-7 h-7 text-zinc-700 animate-spin" />
+            <div className="text-center">
+              <p className="text-[13px] font-bold text-zinc-700">構成を生成しています…</p>
+              <p className="text-[11px] text-zinc-400 mt-1">AIが思考入力から構成を組み立てています</p>
+            </div>
+            <div className="flex gap-1 mt-1">
+              <span className="w-1.5 h-1.5 rounded-full bg-zinc-400 animate-bounce [animation-delay:-0.3s]" />
+              <span className="w-1.5 h-1.5 rounded-full bg-zinc-400 animate-bounce [animation-delay:-0.15s]" />
+              <span className="w-1.5 h-1.5 rounded-full bg-zinc-400 animate-bounce" />
+            </div>
+          </div>
+        )}
         {chapters.length === 0 ? (
           <p className="text-[12px] text-zinc-400 text-center mt-8">案件を選択してください</p>
         ) : (

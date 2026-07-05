@@ -23,7 +23,12 @@ export interface FeedbackJson {
   category: string;
   content: string;
   order: number;
+  // 推奨入力案の場合、反映先の設問キーを保持する
+  questionKey?: keyof AnswersJson;
 }
+
+// 推奨入力カテゴリのラベル
+export const SUGGESTION_CATEGORY = "推奨の思考入力";
 
 export interface CaseRow {
   id: string;

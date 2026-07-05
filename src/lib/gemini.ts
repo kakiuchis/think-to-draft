@@ -63,6 +63,16 @@ export interface FeedbackCategory {
   items: string[];
 }
 
+export interface AnswerSuggestion {
+  question: keyof AnswersJson;
+  content: string;
+}
+
+export interface FeedbackResult {
+  feedback: FeedbackCategory[];
+  suggestions: AnswerSuggestion[];
+}
+
 const MODEL_NAME = "gemini-2.5-flash-lite";
 
 export async function generateOutline(answers: AnswersJson): Promise<GeneratedChapter[]> {
@@ -87,7 +97,7 @@ export async function generateOutline(answers: AnswersJson): Promise<GeneratedCh
 export async function generateFeedback(
   answers: AnswersJson,
   chapters: ChapterJson[]
-): Promise<FeedbackCategory[]> {
+): Promise<FeedbackResult> {
   const client = getClient();
   const model = client.getGenerativeModel({ model: MODEL_NAME });
 
@@ -101,12 +111,22 @@ export async function generateFeedback(
     q1: answers.q1,
     q2: answers.q2,
     q3: answers.q3,
+    q4: answers.q4,
     q5: answers.q5,
     q6: answers.q6,
     outline: outlineText || "（構成がまだ生成されていません）",
   });
 
   const text = await generateWithRetry(model, prompt);
-  const parsed = extractJson(text) as { feedback: FeedbackCategory[] };
-  return parsed.feedback;
+  const parsed = extractJson(text) as {
+    feedback: FeedbackCategory[];
+    suggestions?: AnswerSuggestion[];
+  };
+
+  const validKeys = new Set<keyof AnswersJson>(["q1", "q2", "q3", "q4", "q5", "q6"]);
+  const suggestions = (parsed.suggestions ?? []).filter(
+    (s) => s && validKeys.has(s.question) && typeof s.content === "string" && s.content.trim() !== ""
+  );
+
+  return { feedback: parsed.feedback ?? [], suggestions };
 }

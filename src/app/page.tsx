@@ -67,6 +67,37 @@ export default function Home() {
     if (updated) syncCase(updated);
   }
 
+  async function handleDelete(id: string) {
+    const target = cases.find((c) => c.id === id);
+    const label = target ? `「${target.title}」` : "この案件";
+    if (!confirm(`${label}を削除しますか？この操作は取り消せません。`)) return;
+
+    const res = await fetch(`/api/cases/${id}`, { method: "DELETE" });
+    if (res.ok) {
+      setCases((prev) => prev.filter((c) => c.id !== id));
+      if (selectedId === id) {
+        setSelectedId(null);
+        setSelectedCase(null);
+      }
+    } else {
+      alert("削除に失敗しました");
+    }
+  }
+
+  async function handleDateChange(id: string, dateStr: string) {
+    const updated = await patchCase(id, { updatedAt: new Date(dateStr).toISOString() });
+    if (updated) syncCase(updated);
+  }
+
+  function handleApplySuggestion(key: keyof AnswersJson, content: string) {
+    if (!selectedCase) return;
+    const newAnswers = { ...selectedCase.answers, [key]: content };
+    const optimistic = { ...selectedCase, answers: newAnswers };
+    setSelectedCase(optimistic);
+    setCases((prev) => prev.map((c) => c.id === selectedCase.id ? optimistic : c));
+    patchCase(selectedCase.id, { answers: newAnswers });
+  }
+
   async function handleStatusChange(id: string, status: CaseStatus) {
     const updated = await patchCase(id, { status });
     if (updated) syncCase(updated);
@@ -155,6 +186,8 @@ export default function Home() {
             onCreate={handleCreate}
             onTitleChange={handleTitleChange}
             onStatusChange={handleStatusChange}
+            onDelete={handleDelete}
+            onDateChange={handleDateChange}
           />
         </div>
 
@@ -178,6 +211,7 @@ export default function Home() {
             chapters={selectedCase?.chapters ?? []}
             onToggleChapter={handleToggleChapter}
             disabled={isLoading || isGenerating}
+            isGenerating={isGenerating}
           />
         </div>
 
@@ -187,6 +221,8 @@ export default function Home() {
             onRunFeedback={handleRunFeedback}
             isRunning={isRunningFeedback}
             disabled={!selectedCase || isLoading || !hasOutline}
+            template={template}
+            onApplySuggestion={handleApplySuggestion}
           />
         </div>
       </main>

@@ -25,6 +25,11 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     if (body.answers !== undefined) updateFields.answers = body.answers;
     if (body.chapters !== undefined) updateFields.chapters = body.chapters;
     if (body.feedbacks !== undefined) updateFields.feedbacks = body.feedbacks;
+    // 日付を明示的に指定された場合は自動更新を上書きする（日付の修正用）
+    if (body.updatedAt !== undefined) {
+      const parsed = new Date(body.updatedAt);
+      if (!isNaN(parsed.getTime())) updateFields.updatedAt = parsed;
+    }
 
     const [updated] = await db.update(cases).set(updateFields).where(eq(cases.id, id)).returning();
     return NextResponse.json(updated);

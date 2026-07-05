@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Trash2 } from "lucide-react";
 import { CaseRow, CaseStatus, STATUS_LABELS, getProgressDots } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -11,11 +12,24 @@ interface CaseListProps {
   onCreate: () => void;
   onTitleChange: (id: string, title: string) => void;
   onStatusChange: (id: string, status: CaseStatus) => void;
+  onDelete: (id: string) => void;
+  onDateChange: (id: string, dateStr: string) => void;
 }
 
-export function CaseList({ cases, selectedId, onSelect, onCreate, onTitleChange, onStatusChange }: CaseListProps) {
+// ISO 文字列を <input type="date"> 用の yyyy-mm-dd に変換する
+function toDateInputValue(iso: string): string {
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return "";
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+export function CaseList({ cases, selectedId, onSelect, onCreate, onTitleChange, onStatusChange, onDelete, onDateChange }: CaseListProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingTitle, setEditingTitle] = useState("");
+  const [editingDateId, setEditingDateId] = useState<string | null>(null);
 
   function startEdit(e: React.MouseEvent, item: CaseRow) {
     e.stopPropagation();
@@ -50,10 +64,19 @@ export function CaseList({ cases, selectedId, onSelect, onCreate, onTitleChange,
                 key={c.id}
                 onClick={() => onSelect(c.id)}
                 className={cn(
-                  "p-2.5 rounded-md border cursor-pointer transition-colors",
+                  "group relative p-2.5 rounded-md border cursor-pointer transition-colors",
                   isActive ? "border-zinc-500 bg-zinc-50" : "border-zinc-200 hover:bg-zinc-50"
                 )}
               >
+                <button
+                  onClick={(e) => { e.stopPropagation(); onDelete(c.id); }}
+                  title="案件を削除"
+                  aria-label="案件を削除"
+                  className="absolute top-1.5 right-1.5 p-1 rounded text-zinc-300 opacity-0 group-hover:opacity-100 hover:text-red-500 hover:bg-red-50 transition-all"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+
                 {editingId === c.id ? (
                   <input
                     autoFocus
@@ -65,11 +88,11 @@ export function CaseList({ cases, selectedId, onSelect, onCreate, onTitleChange,
                       if (e.key === "Escape") setEditingId(null);
                     }}
                     onClick={(e) => e.stopPropagation()}
-                    className="w-full text-[12px] font-semibold border-b border-zinc-300 outline-none bg-transparent mb-1.5 pb-0.5"
+                    className="w-full text-[12px] font-semibold border-b border-zinc-300 outline-none bg-transparent mb-1.5 pb-0.5 pr-6"
                   />
                 ) : (
                   <div
-                    className="text-[12px] font-semibold leading-snug mb-1.5 cursor-text"
+                    className="text-[12px] font-semibold leading-snug mb-1.5 cursor-text pr-6"
                     onDoubleClick={(e) => startEdit(e, c)}
                     title="ダブルクリックで編集"
                   >
@@ -96,9 +119,32 @@ export function CaseList({ cases, selectedId, onSelect, onCreate, onTitleChange,
                   ))}
                 </div>
 
-                <div className="text-[10px] text-zinc-400">
-                  {new Date(c.updatedAt).toLocaleDateString("ja-JP")}
-                </div>
+                {editingDateId === c.id ? (
+                  <input
+                    type="date"
+                    autoFocus
+                    defaultValue={toDateInputValue(c.updatedAt)}
+                    onClick={(e) => e.stopPropagation()}
+                    onBlur={(e) => {
+                      if (e.target.value) onDateChange(c.id, e.target.value);
+                      setEditingDateId(null);
+                    }}
+                    onChange={(e) => {
+                      if (e.target.value) onDateChange(c.id, e.target.value);
+                      setEditingDateId(null);
+                    }}
+                    onKeyDown={(e) => { if (e.key === "Escape") setEditingDateId(null); }}
+                    className="text-[10px] text-zinc-500 border border-zinc-300 rounded px-1 py-0.5 outline-none bg-white"
+                  />
+                ) : (
+                  <button
+                    onClick={(e) => { e.stopPropagation(); setEditingDateId(c.id); }}
+                    title="クリックで日付を修正"
+                    className="text-[10px] text-zinc-400 hover:text-zinc-600 hover:underline cursor-pointer"
+                  >
+                    {new Date(c.updatedAt).toLocaleDateString("ja-JP")}
+                  </button>
+                )}
               </div>
             );
           })}

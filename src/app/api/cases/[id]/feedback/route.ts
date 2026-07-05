@@ -3,7 +3,7 @@ import { db } from "@/db";
 import { cases } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { generateFeedback } from "@/lib/gemini";
-import { FeedbackJson } from "@/lib/types";
+import { FeedbackJson, SUGGESTION_CATEGORY } from "@/lib/types";
 
 export async function POST(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -11,7 +11,10 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
     const [caseData] = await db.select().from(cases).where(eq(cases.id, id));
     if (!caseData) return NextResponse.json({ error: "案件が見つかりません" }, { status: 404 });
 
-    const feedbackCategories = await generateFeedback(caseData.answers, caseData.chapters);
+    const { feedback: feedbackCategories, suggestions } = await generateFeedback(
+      caseData.answers,
+      caseData.chapters
+    );
 
     let order = 0;
     const feedbacks: FeedbackJson[] = [];
@@ -24,6 +27,16 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
           order: order++,
         });
       }
+    }
+    // 推奨の思考入力案をフィードバックの一種として保存する
+    for (const s of suggestions) {
+      feedbacks.push({
+        id: crypto.randomUUID(),
+        category: SUGGESTION_CATEGORY,
+        content: s.content,
+        order: order++,
+        questionKey: s.question,
+      });
     }
 
     const [updated] = await db
