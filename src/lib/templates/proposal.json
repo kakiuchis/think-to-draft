@@ -1,0 +1,103 @@
+{
+  "id": "proposal",
+  "label": "稟議書・提案書",
+  "questions": [
+    {
+      "key": "q1",
+      "label": "Q1 · 背景",
+      "tag": "必須",
+      "required": true,
+      "questionText": "なぜ今これが必要か？",
+      "placeholder": "現状の課題や外部環境の変化など…"
+    },
+    {
+      "key": "q2",
+      "label": "Q2 · 問題",
+      "tag": "必須",
+      "required": true,
+      "questionText": "何が課題か？",
+      "placeholder": "解決すべき具体的な問題を記入…"
+    },
+    {
+      "key": "q3",
+      "label": "Q3 · 結論",
+      "tag": "必須",
+      "required": true,
+      "questionText": "一言で言うと何を提案するか？",
+      "placeholder": "「〇〇を△△することで□□を実現する」など…",
+      "minHeight": 42
+    },
+    {
+      "key": "q4",
+      "label": "Q4 · 対象",
+      "tag": "必須",
+      "required": true,
+      "questionText": "誰に承認・合意を得たいか？",
+      "placeholder": "承認者・関係者・ステークホルダー…",
+      "minHeight": 42
+    },
+    {
+      "key": "q5",
+      "label": "Q5 · 根拠",
+      "tag": "任意",
+      "required": false,
+      "questionText": "結論を支える理由は？",
+      "placeholder": "根拠・データ・事例など…"
+    },
+    {
+      "key": "q6",
+      "label": "Q6 · 反論",
+      "tag": "任意",
+      "required": false,
+      "questionText": "想定される懸念は？",
+      "placeholder": "反論・リスク・懸念事項…"
+    }
+  ],
+  "chapters": [
+    {
+      "title": "背景・現状認識",
+      "sourceQuestion": "q1",
+      "placeholder": "Q1 の回答から自動生成されます",
+      "defaultEnabled": true
+    },
+    {
+      "title": "課題定義",
+      "sourceQuestion": "q2",
+      "placeholder": "Q2 の回答から自動生成されます",
+      "defaultEnabled": true
+    },
+    {
+      "title": "提案内容",
+      "sourceQuestion": "q3",
+      "placeholder": "Q3 の回答から自動生成されます",
+      "defaultEnabled": true
+    },
+    {
+      "title": "期待効果",
+      "sourceQuestion": "q5",
+      "placeholder": "Q5 の回答から自動生成されます",
+      "defaultEnabled": true
+    },
+    {
+      "title": "実施スケジュール",
+      "placeholder": "スケジュールを入力してください",
+      "defaultEnabled": true
+    },
+    {
+      "title": "リスクと対応策",
+      "sourceQuestion": "q6",
+      "placeholder": "Q6 の回答から自動生成されます",
+      "defaultEnabled": true
+    },
+    {
+      "title": "エグゼクティブサマリー",
+      "placeholder": "エグゼクティブサマリーを入力してください",
+      "defaultEnabled": false
+    },
+    {
+      "title": "体制・費用",
+      "placeholder": "体制・費用を入力してください",
+      "defaultEnabled": false
+    }
+  ]
+}
