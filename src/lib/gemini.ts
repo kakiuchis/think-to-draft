@@ -1,4 +1,4 @@
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import { GoogleGenerativeAI, GenerativeModel } from "@google/generative-ai";
 import { readFileSync } from "fs";
 import { join } from "path";
 import { AnswersJson, ChapterJson } from "./types";
@@ -7,6 +7,30 @@ function getClient() {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) throw new Error("GEMINI_API_KEY が設定されていません");
   return new GoogleGenerativeAI(apiKey);
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+// 503/429 などの一時的エラーに対して指数バックオフで再試行する
+async function generateWithRetry(
+  model: GenerativeModel,
+  prompt: string,
+  maxRetries = 3
+): Promise<string> {
+  let lastError: unknown;
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      const result = await model.generateContent(prompt);
+      return result.response.text();
+    } catch (error) {
+      lastError = error;
+      const status = (error as { status?: number })?.status;
+      const retryable = status === 503 || status === 429 || status === 500;
+      if (!retryable || attempt === maxRetries) break;
+      await sleep(1000 * Math.pow(2, attempt)); // 1s, 2s, 4s
+    }
+  }
+  throw lastError;
 }
 
 function loadPrompt(filename: string): string {
@@ -39,9 +63,11 @@ export interface FeedbackCategory {
   items: string[];
 }
 
+const MODEL_NAME = "gemini-2.5-flash-lite";
+
 export async function generateOutline(answers: AnswersJson): Promise<GeneratedChapter[]> {
   const client = getClient();
-  const model = client.getGenerativeModel({ model: "gemini-1.5-flash" });
+  const model = client.getGenerativeModel({ model: MODEL_NAME });
 
   const promptTemplate = loadPrompt("generate-outline.md");
   const prompt = fillTemplate(promptTemplate, {
@@ -53,8 +79,8 @@ export async function generateOutline(answers: AnswersJson): Promise<GeneratedCh
     q6: answers.q6,
   });
 
-  const result = await model.generateContent(prompt);
-  const parsed = extractJson(result.response.text()) as { chapters: GeneratedChapter[] };
+  const text = await generateWithRetry(model, prompt);
+  const parsed = extractJson(text) as { chapters: GeneratedChapter[] };
   return parsed.chapters;
 }
 
@@ -63,7 +89,7 @@ export async function generateFeedback(
   chapters: ChapterJson[]
 ): Promise<FeedbackCategory[]> {
   const client = getClient();
-  const model = client.getGenerativeModel({ model: "gemini-1.5-flash" });
+  const model = client.getGenerativeModel({ model: MODEL_NAME });
 
   const outlineText = chapters
     .filter((c) => c.isEnabled && c.content)
@@ -80,7 +106,7 @@ export async function generateFeedback(
     outline: outlineText || "（構成がまだ生成されていません）",
   });
 
-  const result = await model.generateContent(prompt);
-  const parsed = extractJson(result.response.text()) as { feedback: FeedbackCategory[] };
+  const text = await generateWithRetry(model, prompt);
+  const parsed = extractJson(text) as { feedback: FeedbackCategory[] };
   return parsed.feedback;
 }
