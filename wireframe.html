@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Think to Draft</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', 'Hiragino Sans', sans-serif;
+      background: #f2f2f2;
+      color: #333;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ===== HEADER ===== */
+    header {
+      background: #2a2a2a;
+      color: #fff;
+      padding: 0 20px;
+      height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    header .logo { font-size: 14px; font-weight: 700; letter-spacing: 0.04em; }
+    header .tagline { font-size: 11px; color: #888; }
+
+    /* ===== LAYOUT ===== */
+    .main {
+      display: flex;
+      flex: 1;
+      gap: 6px;
+      padding: 8px;
+      overflow: hidden;
+    }
+
+    .pane {
+      background: #fff;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border: 1px solid #e4e4e4;
+    }
+
+    .pane-header {
+      padding: 11px 14px;
+      border-bottom: 1px solid #e4e4e4;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .pane-label { font-size: 13px; font-weight: 700; }
+
+    .pane-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+    }
+    .pane-body::-webkit-scrollbar { width: 3px; }
+    .pane-body::-webkit-scrollbar-thumb { background: #ddd; border-radius: 2px; }
+
+    /* ===== PANE 1: 案件リスト ===== */
+    .pane-1 { width: 200px; flex-shrink: 0; }
+
+    .new-btn {
+      width: 100%;
+      padding: 8px;
+      background: #3a3a3a;
+      color: #fff;
+      border: none;
+      border-radius: 5px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-bottom: 10px;
+    }
+
+    .case-card {
+      padding: 9px 10px;
+      border-radius: 5px;
+      margin-bottom: 6px;
+      border: 1px solid #e4e4e4;
+      cursor: pointer;
+    }
+    .case-card.active { border-color: #555; background: #fafafa; }
+
+    .case-name {
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.4;
+      margin-bottom: 6px;
+      outline: none;
+    }
+    .case-name[contenteditable="true"] {
+      border-bottom: 1px solid #ccc;
+      padding-bottom: 2px;
+      cursor: text;
+    }
+
+    .case-status {
+      font-size: 10px;
+      color: #666;
+      margin-bottom: 4px;
+    }
+    .case-status select {
+      font-size: 10px;
+      color: #666;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      padding: 0;
+      font-family: inherit;
+      outline: none;
+    }
+
+    .progress-bar { display: flex; gap: 3px; margin-bottom: 4px; }
+    .progress-dot { width: 18px; height: 3px; border-radius: 2px; background: #e4e4e4; }
+    .progress-dot.filled { background: #555; }
+
+    .case-date { font-size: 10px; color: #aaa; }
+
+    /* ===== PANE 2: 思考入力 ===== */
+    .pane-2 { flex: 2; }
+
+    .question-block { margin-bottom: 14px; }
+
+    .question-label {
+      font-size: 10px;
+      font-weight: 700;
+      color: #888;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 3px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .q-tag {
+      font-size: 9px;
+      font-weight: 600;
+      padding: 1px 5px;
+      border-radius: 3px;
+      background: #f2f2f2;
+      color: #999;
+      text-transform: none;
+      letter-spacing: 0;
+    }
+    .q-tag.required { background: #eee; color: #555; }
+
+    .question-text {
+      font-size: 13px;
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 5px;
+    }
+
+    .question-input {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #e4e4e4;
+      border-radius: 5px;
+      font-size: 12px;
+      color: #333;
+      resize: vertical;
+      font-family: inherit;
+      line-height: 1.5;
+      min-height: 58px;
+      background: #fafafa;
+    }
+    .question-input:focus { outline: none; border-color: #aaa; background: #fff; }
+
+    .divider {
+      border: none;
+      border-top: 1px dashed #e4e4e4;
+      margin: 16px 0;
+    }
+
+    .generate-btn {
+      width: 100%;
+      padding: 10px;
+      background: #3a3a3a;
+      color: #fff;
+      border: none;
+      border-radius: 5px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 4px;
+      letter-spacing: 0.02em;
+    }
+
+    /* ===== PANE 3: 構成プレビュー ===== */
+    .pane-3 { flex: 2; }
+
+    .copy-btn {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border: 1px solid #e4e4e4;
+      border-radius: 4px;
+      background: #fff;
+      color: #666;
+      cursor: pointer;
+    }
+    .copy-btn:hover { background: #f2f2f2; }
+    .copy-btn.copied { background: #f2f2f2; color: #333; }
+
+    .chapter-toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 10px;
+      border-radius: 5px;
+      margin-bottom: 4px;
+      border: 1px solid #e4e4e4;
+      background: #fafafa;
+    }
+    .chapter-toggle-row.on { border-color: #bbb; background: #fff; }
+
+    .ch-left { display: flex; align-items: center; gap: 8px; }
+
+    .chapter-number {
+      font-size: 10px;
+      font-weight: 700;
+      color: #bbb;
+      width: 16px;
+    }
+    .chapter-toggle-row.on .chapter-number { color: #555; }
+
+    .chapter-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: #ccc;
+    }
+    .chapter-toggle-row.on .chapter-name { color: #333; }
+    .toggle-switch {
+      width: 30px;
+      height: 16px;
+      border-radius: 8px;
+      background: #ddd;
+      position: relative;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .toggle-switch.on { background: #555; }
+    .toggle-switch::after {
+      content: '';
+      width: 10px; height: 10px;
+      background: #fff;
+      border-radius: 50%;
+      position: absolute;
+      top: 3px; left: 3px;
+      transition: left 0.12s;
+    }
+    .toggle-switch.on::after { left: 17px; }
+
+    .chapter-content {
+      padding: 5px 10px 8px 34px;
+      font-size: 12px;
+      color: #555;
+      line-height: 1.6;
+    }
+    .chapter-content .placeholder { color: #bbb; font-style: italic; }
+
+    /* ===== PANE 4: AIフィードバック ===== */
+    .pane-4 { flex: 2; }
+
+    .run-ai-btn {
+      width: 100%;
+      padding: 10px;
+      background: #3a3a3a;
+      color: #fff;
+      border: none;
+      border-radius: 5px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-bottom: 14px;
+      letter-spacing: 0.02em;
+    }
+
+    .fb-category { margin-bottom: 14px; }
+
+    .fb-category-header {
+      font-size: 10px;
+      font-weight: 700;
+      color: #888;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .fb-item {
+      padding: 8px 10px;
+      border-radius: 5px;
+      font-size: 12px;
+      line-height: 1.6;
+      color: #333;
+      margin-bottom: 5px;
+      border-left: 2px solid #ccc;
+      background: #fafafa;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="logo">Think to Draft</div>
+    <div class="tagline">考えを構成へ。AIと回すサイクルエディター</div>
+  </header>
+
+  <div class="main">
+
+    <!-- ===== PANE 1 ===== -->
+    <div class="pane pane-1">
+      <div class="pane-header">
+        <div class="pane-label">案件リスト</div>
+      </div>
+      <div class="pane-body">
+        <button class="new-btn">＋ 新規案件</button>
+
+        <div class="case-card active">
+          <div class="case-name" contenteditable="false" onclick="startEdit(this)">〇〇システム導入提案</div>
+          <div class="case-status">
+            <select>
+              <option>思考中</option>
+              <option>未着手</option>
+              <option>構成済み</option>
+              <option>フィードバック済み</option>
+              <option>完了</option>
+            </select>
+          </div>
+          <div class="progress-bar">
+            <div class="progress-dot filled"></div>
+            <div class="progress-dot filled"></div>
+            <div class="progress-dot"></div>
+            <div class="progress-dot"></div>
+          </div>
+          <div class="case-date">2026/05/31</div>
+        </div>
+
+        <div class="case-card">
+          <div class="case-name" contenteditable="false" onclick="startEdit(this)">△△業務改善 稟議書</div>
+          <div class="case-status">
+            <select>
+              <option>フィードバック済み</option>
+              <option>未着手</option>
+              <option>思考中</option>
+              <option>構成済み</option>
+              <option>完了</option>
+            </select>
+          </div>
+          <div class="progress-bar">
+            <div class="progress-dot filled"></div>
+            <div class="progress-dot filled"></div>
+            <div class="progress-dot filled"></div>
+            <div class="progress-dot filled"></div>
+          </div>
+          <div class="case-date">2026/05/28</div>
+        </div>
+
+        <div class="case-card">
+          <div class="case-name" contenteditable="false" onclick="startEdit(this)">新規プロジェクト計画書</div>
+          <div class="case-status">
+            <select>
+              <option>未着手</option>
+              <option>思考中</option>
+              <option>構成済み</option>
+              <option>フィードバック済み</option>
+              <option>完了</option>
+            </select>
+          </div>
+          <div class="progress-bar">
+            <div class="progress-dot"></div>
+            <div class="progress-dot"></div>
+            <div class="progress-dot"></div>
+            <div class="progress-dot"></div>
+          </div>
+          <div class="case-date">2026/05/25</div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ===== PANE 2 ===== -->
+    <div class="pane pane-2">
+      <div class="pane-header">
+        <div class="pane-label">思考入力エリア</div>
+      </div>
+      <div class="pane-body">
+
+        <div class="question-block">
+          <div class="question-label">Q1 · 背景 <span class="q-tag required">必須</span></div>
+          <div class="question-text">なぜ今これが必要か？</div>
+          <textarea class="question-input" placeholder="現状の課題や外部環境の変化など…"></textarea>
+        </div>
+
+        <div class="question-block">
+          <div class="question-label">Q2 · 問題 <span class="q-tag required">必須</span></div>
+          <div class="question-text">何が課題か？</div>
+          <textarea class="question-input" placeholder="解決すべき具体的な問題を記入…"></textarea>
+        </div>
+
+        <div class="question-block">
+          <div class="question-label">Q3 · 結論 <span class="q-tag required">必須</span></div>
+          <div class="question-text">一言で言うと何を提案するか？</div>
+          <textarea class="question-input" placeholder="「〇〇を△△することで□□を実現する」など…" style="min-height: 42px;"></textarea>
+        </div>
+
+        <div class="question-block">
+          <div class="question-label">Q4 · 対象 <span class="q-tag required">必須</span></div>
+          <div class="question-text">誰に承認・合意を得たいか？</div>
+          <textarea class="question-input" placeholder="承認者・関係者・ステークホルダー…" style="min-height: 42px;"></textarea>
+        </div>
+
+        <hr class="divider" />
+
+        <div class="question-block">
+          <div class="question-label">Q5 · 根拠 <span class="q-tag">任意</span></div>
+          <div class="question-text">結論を支える理由は？</div>
+          <textarea class="question-input" placeholder="根拠・データ・事例など…"></textarea>
+        </div>
+
+        <div class="question-block">
+          <div class="question-label">Q6 · 反論 <span class="q-tag">任意</span></div>
+          <div class="question-text">想定される懸念は？</div>
+          <textarea class="question-input" placeholder="反論・リスク・懸念事項…"></textarea>
+        </div>
+
+        <button class="generate-btn">▶ 構成プレビューを生成</button>
+
+      </div>
+    </div>
+
+    <!-- ===== PANE 3 ===== -->
+    <div class="pane pane-3">
+      <div class="pane-header">
+        <div class="pane-label">構成プレビュー</div>
+        <button class="copy-btn" id="copyBtn" onclick="copyOutline()">コピー</button>
+      </div>
+      <div class="pane-body" id="outlineBody">
+
+        <div class="chapter-toggle-row on">
+          <div class="ch-left">
+            <span class="chapter-number">1</span>
+            <span class="chapter-name">背景・現状認識</span>
+          </div>
+          <div class="toggle-switch on"></div>
+        </div>
+        <div class="chapter-content">〇〇システムの老朽化により、△△業務で非効率が生じている。</div>
+
+        <div class="chapter-toggle-row on">
+          <div class="ch-left">
+            <span class="chapter-number">2</span>
+            <span class="chapter-name">課題定義</span>
+          </div>
+          <div class="toggle-switch on"></div>
+        </div>
+        <div class="chapter-content"><span class="placeholder">Q2 の回答から自動生成されます</span></div>
+
+        <div class="chapter-toggle-row on">
+          <div class="ch-left">
+            <span class="chapter-number">3</span>
+            <span class="chapter-name">提案内容</span>
+          </div>
+          <div class="toggle-switch on"></div>
+        </div>
+        <div class="chapter-content"><span class="placeholder">Q3 の回答から自動生成されます</span></div>
+
+        <div class="chapter-toggle-row on">
+          <div class="ch-left">
+            <span class="chapter-number">4</span>
+            <span class="chapter-name">期待効果</span>
+          </div>
+          <div class="toggle-switch on"></div>
+        </div>
+        <div class="chapter-content"><span class="placeholder">Q5 の回答から自動生成されます</span></div>
+
+        <div class="chapter-toggle-row on">
+          <div class="ch-left">
+            <span class="chapter-number">5</span>
+            <span class="chapter-name">実施スケジュール</span>
+          </div>
+          <div class="toggle-switch on"></div>
+        </div>
+        <div class="chapter-content"><span class="placeholder">スケジュールを入力してください</span></div>
+
+        <div class="chapter-toggle-row on">
+          <div class="ch-left">
+            <span class="chapter-number">6</span>
+            <span class="chapter-name">リスクと対応策</span>
+          </div>
+          <div class="toggle-switch on"></div>
+        </div>
+        <div class="chapter-content"><span class="placeholder">Q6 の回答から自動生成されます</span></div>
+
+        <div class="chapter-toggle-row">
+          <div class="ch-left">
+            <span class="chapter-number">—</span>
+            <span class="chapter-name">エグゼクティブサマリー</span>
+          </div>
+          <div class="toggle-switch"></div>
+        </div>
+
+        <div class="chapter-toggle-row">
+          <div class="ch-left">
+            <span class="chapter-number">—</span>
+            <span class="chapter-name">体制・費用</span>
+          </div>
+          <div class="toggle-switch"></div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ===== PANE 4 ===== -->
+    <div class="pane pane-4">
+      <div class="pane-header">
+        <div class="pane-label">AIフィードバック</div>
+      </div>
+      <div class="pane-body">
+        <button class="run-ai-btn">AIにフィードバックを依頼</button>
+
+        <div class="fb-category">
+          <div class="fb-category-header">論理の穴</div>
+          <div class="fb-item">「課題定義」と「提案内容」の因果関係が不明確です。課題Aに対して提案Bがどう解決するか、一文で繋いでください。</div>
+        </div>
+
+        <div class="fb-category">
+          <div class="fb-category-header">想定反論</div>
+          <div class="fb-item">「コストに見合う効果が不明」と指摘される可能性があります。期待効果に定量的な根拠を加えることを検討してください。</div>
+          <div class="fb-item">「既存システムで対応できるのでは？」という反論が想定されます。</div>
+        </div>
+
+        <div class="fb-category">
+          <div class="fb-category-header">改善提案</div>
+          <div class="fb-item">スケジュールにバッファが見当たりません。承認プロセスの期間を別途明記すると説得力が増します。</div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    function startEdit(el) {
+      el.contentEditable = 'true';
+      el.focus();
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      el.onblur = () => { el.contentEditable = 'false'; };
+      el.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); el.blur(); } };
+    }
+
+    function copyOutline() {
+      const body = document.getElementById('outlineBody');
+      const rows = body.querySelectorAll('.chapter-toggle-row.on');
+      let text = '';
+      rows.forEach((row, i) => {
+        const name = row.querySelector('.chapter-name').textContent.trim();
+        const content = row.nextElementSibling;
+        const contentText = content && content.classList.contains('chapter-content')
+          ? content.innerText.trim() : '';
+        text += `${i + 1}. ${name}\n`;
+        if (contentText) text += `   ${contentText}\n`;
+        text += '\n';
+      });
+      navigator.clipboard.writeText(text.trim()).then(() => {
+        const btn = document.getElementById('copyBtn');
+        btn.textContent = '✓ 完了';
+        btn.classList.add('copied');
+        setTimeout(() => { btn.textContent = 'コピー'; btn.classList.remove('copied'); }, 2000);
+      });
+    }
+  </script>
+
+</body>
+</html>

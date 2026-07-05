@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Think to Draft — 報告書</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ink: '#1a1a1a',
+            muted: '#666',
+            line: '#e8e8e8',
+          },
+          fontFamily: {
+            sans: ['"Segoe UI"', '"Hiragino Sans"', '"Yu Gothic UI"', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    html { scroll-behavior: smooth; }
+    .wireframe-embed {
+      border: 1px solid #e8e8e8;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .wireframe-embed iframe {
+      width: 100%;
+      height: 480px;
+      border: none;
+      display: block;
+    }
+    @media (max-width: 768px) {
+      .wireframe-embed iframe { height: 320px; }
+    }
+
+    .flow-panes {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+    @media (max-width: 720px) {
+      .flow-panes { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 480px) {
+      .flow-panes { grid-template-columns: 1fr; }
+    }
+    .flow-pane {
+      border: 1px solid #e0e0e0;
+      border-radius: 8px;
+      padding: 0.75rem 0.65rem;
+      background: #fafafa;
+      min-height: 7.5rem;
+    }
+    .flow-pane--1 { background: #f5f5f5; }
+    .flow-pane--2 { background: #fafafa; }
+    .flow-pane--3 { background: #f8f8f8; }
+    .flow-pane--4 { background: #f6f6f6; }
+    .flow-pane__tag {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: #999;
+      margin-bottom: 4px;
+    }
+    .flow-pane__title {
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      line-height: 1.3;
+    }
+    .flow-pane__desc {
+      font-size: 11px;
+      color: #666;
+      line-height: 1.55;
+    }
+
+    /* 利用の流れ：PANE 1 起点 → 2-3-4 ループ */
+    .cycle {
+      border: 1px solid #e8e8e8;
+      border-radius: 8px;
+      padding: 1.25rem 1.5rem;
+    }
+    .cycle-start {
+      border: 1px solid #e0e0e0;
+      border-radius: 8px;
+      padding: 1rem 1.125rem;
+      background: #fff;
+      max-width: 28rem;
+      margin: 0 auto;
+      text-align: center;
+    }
+    .cycle-start__pane {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: #999;
+      margin-bottom: 6px;
+    }
+    .cycle-start__text {
+      font-size: 13px;
+      line-height: 1.6;
+      color: #666;
+    }
+    .cycle-start__text strong {
+      color: #1a1a1a;
+      font-weight: 700;
+    }
+    .cycle-down {
+      text-align: center;
+      color: #aaa;
+      font-size: 1.25rem;
+      line-height: 1;
+      padding: 0.5rem 0;
+    }
+    .cycle-loop {
+      border: 2px dashed #ccc;
+      border-radius: 10px;
+      padding: 1.25rem 1rem 1rem;
+      background: #fafafa;
+    }
+    .cycle-loop__label {
+      text-align: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: #888;
+      margin-bottom: 1rem;
+    }
+    .cycle-loop__track {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem 0.5rem;
+      margin-bottom: 1.25rem;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .cycle-loop__node {
+      padding: 0.4rem 0.65rem;
+      border: 1px solid #e0e0e0;
+      border-radius: 6px;
+      background: #fff;
+    }
+    .cycle-loop__arrow { color: #aaa; font-weight: 400; }
+    .cycle-loop__repeat {
+      width: 100%;
+      text-align: center;
+      font-size: 11px;
+      color: #888;
+      margin-top: 0.25rem;
+    }
+    .cycle-steps {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+    .cycle-steps li {
+      display: flex;
+      gap: 0.65rem;
+      padding: 0.45rem 0;
+      border-top: 1px solid #eee;
+    }
+    .cycle-steps li:first-child { border-top: none; padding-top: 0; }
+    .cycle-steps__num {
+      flex-shrink: 0;
+      width: 1.25rem;
+      height: 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 700;
+      border: 1px solid #ccc;
+      border-radius: 50%;
+      color: #666;
+    }
+    .cycle-steps__pane {
+      font-size: 10px;
+      font-weight: 700;
+      color: #999;
+      margin-bottom: 2px;
+    }
+  </style>
+</head>
+<body class="bg-white text-ink font-sans antialiased">
+
+  <header class="border-b border-line">
+    <div class="max-w-3xl mx-auto px-6 py-14 md:py-20">
+      <h1 class="text-3xl font-bold tracking-tight mb-3">Think to Draft</h1>
+      <p class="text-muted leading-relaxed mb-8">
+        提案書・稟議書向けの4ペインワークスペース。考えを構成へ。AIと回すサイクルエディター。
+      </p>
+      <ol class="text-sm space-y-2">
+        <li><a href="#screen" class="underline decoration-line underline-offset-4 hover:text-muted">1. 何を作ったか</a></li>
+        <li><a href="#problem" class="underline decoration-line underline-offset-4 hover:text-muted">2. 解決しようとしている課題</a></li>
+        <li><a href="#craft" class="underline decoration-line underline-offset-4 hover:text-muted">3. 工夫したポイント</a></li>
+      </ol>
+    </div>
+  </header>
+
+  <main class="max-w-3xl mx-auto px-6">
+
+    <section id="screen" class="py-14 border-b border-line">
+      <h2 class="text-xl font-bold mb-8">1. 何を作ったか</h2>
+
+      <div class="wireframe-embed mb-4">
+        <iframe src="wireframe.html" title="Think to Draft"></iframe>
+      </div>
+      <p class="text-xs text-muted text-center mb-12">
+        <a href="wireframe.html" class="underline hover:text-ink">wireframe.html</a> を全画面で開く
+      </p>
+
+      <h3 class="text-sm font-bold mb-4">4つのペイン</h3>
+      <div class="flow-panes mb-12">
+        <article class="flow-pane flow-pane--1">
+          <p class="flow-pane__tag">PANE 1</p>
+          <p class="flow-pane__title">案件リスト</p>
+          <p class="flow-pane__desc">提案・稟議ごとの案件を一覧し、いまどれを扱っているかを選ぶ。</p>
+        </article>
+        <article class="flow-pane flow-pane--2">
+          <p class="flow-pane__tag">PANE 2</p>
+          <p class="flow-pane__title">思考入力エリア</p>
+          <p class="flow-pane__desc">定型的な問いに答えて思考を整理する。</p>
+        </article>
+        <article class="flow-pane flow-pane--3">
+          <p class="flow-pane__tag">PANE 3</p>
+          <p class="flow-pane__title">構成プレビュー</p>
+          <p class="flow-pane__desc">思考を章立てに落とし、骨子を確認する。</p>
+        </article>
+        <article class="flow-pane flow-pane--4">
+          <p class="flow-pane__tag">PANE 4</p>
+          <p class="flow-pane__title">AIフィードバック</p>
+          <p class="flow-pane__desc">論理の穴や想定反論など、次の修正のヒントをAIが返す。</p>
+        </article>
+      </div>
+
+      <h3 class="text-sm font-bold mb-4">利用の流れ</h3>
+      <p class="text-sm text-muted mb-6 leading-relaxed">
+        ペイン1を起点に、ペイン2 → 3 → 4 のサイクルを何度も回します（2-3-4、2-3-4 …）。
+      </p>
+
+      <div class="cycle">
+        <div class="cycle-start">
+          <p class="cycle-start__pane">ペイン1</p>
+          <p class="cycle-start__text">
+            <strong>1. 案件リスト：</strong>案件を管理し、それぞれの案件を立ち上げる
+          </p>
+        </div>
+
+        <div class="cycle-down" aria-hidden="true">↓</div>
+
+        <div class="cycle-loop">
+          <p class="cycle-loop__label">繰り返すサイクル（2 → 3 → 4）</p>
+          <div class="cycle-loop__track">
+            <span class="cycle-loop__node">PANE 2</span>
+            <span class="cycle-loop__arrow">→</span>
+            <span class="cycle-loop__node">PANE 3</span>
+            <span class="cycle-loop__arrow">→</span>
+            <span class="cycle-loop__node">PANE 4</span>
+            <span class="cycle-loop__arrow">→</span>
+            <span class="cycle-loop__arrow">↻</span>
+            <span class="cycle-loop__repeat">2 → 3 → 4 → 2 → 3 → 4 …</span>
+          </div>
+
+          <ol class="cycle-steps">
+            <li>
+              <span class="cycle-steps__num">2</span>
+              <div>
+                <p class="cycle-steps__pane">PANE 2</p>
+                思考入力エリアで、定型的な問いに答えを書く
+              </div>
+            </li>
+            <li>
+              <span class="cycle-steps__num">3</span>
+              <div>
+                <p class="cycle-steps__pane">PANE 3</p>
+                構成プレビューで、章立ての骨子を確認する
+              </div>
+            </li>
+            <li>
+              <span class="cycle-steps__num">4</span>
+              <div>
+                <p class="cycle-steps__pane">PANE 4</p>
+                AIのフィードバックをもらう
+              </div>
+            </li>
+            <li>
+              <span class="cycle-steps__num">5</span>
+              <div>
+                <p class="cycle-steps__pane">PANE 2</p>
+                思考入力エリアに戻り、内容を書き直す
+              </div>
+            </li>
+            <li>
+              <span class="cycle-steps__num">6</span>
+              <div>
+                <p class="cycle-steps__pane">PANE 3 → PANE 4</p>
+                構成プレビューを更新し、またAIがフィードバックする — 以降、2 → 3 → 4 を繰り返す
+              </div>
+            </li>
+          </ol>
+        </div>
+      </div>
+
+      <p class="mt-6 text-sm text-muted leading-relaxed">
+        このサイクルを繰り返しながら、提案・稟議の内容を練り上げていくツールです。
+      </p>
+    </section>
+
+    <section id="problem" class="py-14 border-b border-line">
+      <h2 class="text-xl font-bold mb-6">2. このツールが解決しようとしている課題</h2>
+
+      <p class="text-sm leading-relaxed mb-8">
+        本来、思考・構成・AIフィードバック・修正というサイクルを回すたびに、
+        報告書のファイル（Word、Excel、PowerPoint など）とチャット画面を何度も行き来しなければなりません。
+        このツールでは、それらを一つの画面でシームレスに回せるようにしたいと考えています。
+      </p>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm">
+        <div class="border border-line rounded-lg p-5">
+          <p class="text-xs font-bold text-muted mb-4">As-is（やりづらさ）</p>
+          <div class="flex flex-col items-center gap-2">
+            <div class="w-full border border-line rounded px-3 py-2 text-center text-xs">Word / Excel / PowerPoint</div>
+            <div class="flex items-center gap-1 text-muted text-lg leading-none">
+              <span>↕</span><span class="text-[10px]">何度も</span><span>↕</span>
+            </div>
+            <div class="w-full border border-line rounded px-3 py-2 text-center text-xs">チャット（AI）</div>
+            <div class="flex items-center gap-1 text-muted text-lg leading-none"><span>↕</span></div>
+            <div class="w-full border border-dashed border-line rounded px-3 py-2 text-center text-xs text-muted">メモ・別タブ…</div>
+          </div>
+          <p class="mt-4 text-xs text-muted leading-relaxed">
+            サイクルのたびにウィンドウを切り替え。修正のたびにコピペ。
+          </p>
+        </div>
+
+        <div class="border-2 border-ink rounded-lg p-5">
+          <p class="text-xs font-bold mb-4">To-be（あるべき姿）</p>
+          <div class="border border-line rounded overflow-hidden">
+            <div class="bg-ink text-white text-[10px] font-bold px-2 py-1.5 text-center">Think to Draft（1画面）</div>
+            <div class="grid grid-cols-4 gap-px bg-line text-[9px] text-center">
+              <div class="bg-white p-2 leading-tight">案件</div>
+              <div class="bg-white p-2 leading-tight">思考</div>
+              <div class="bg-white p-2 leading-tight">構成</div>
+              <div class="bg-white p-2 leading-tight">FB</div>
+            </div>
+            <div class="px-2 py-2 text-[10px] text-muted text-center border-t border-line">
+              思考 → 構成 → FB → 修正 ↻
+            </div>
+          </div>
+          <p class="mt-4 text-xs text-muted leading-relaxed">
+            切り替えなしでサイクルを回す。必要なものが常に横に並ぶ。
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section id="craft" class="py-14 border-b border-line">
+      <h2 class="text-xl font-bold mb-8">3. 工夫したポイント</h2>
+
+      <div class="space-y-6 text-sm leading-relaxed">
+        <div class="border border-line rounded-lg p-5">
+          <p class="font-bold mb-2">4つのペインの配置</p>
+          <p class="text-muted">
+            左から右へ読み進める順序ではなく、ループの各ステップを同時に俯瞰できる配置にしました。
+            フィードバックを見ながら思考を修正し、構成を確認して再生成する — という一連の流れを、画面の並びそのもので体現しています。
+          </p>
+        </div>
+        <div class="border border-line rounded-lg p-5">
+          <p class="font-bold mb-2">構成プレビューからのドキュメント化</p>
+          <p class="text-muted">
+            構成プレビューをコピーできるようにしています。コピーした内容を PowerPoint や Word、MD ファイルなどにまとめられるよう、
+            現時点ではテキストコピーができる状態に留めています。
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <footer class="py-10 text-center text-xs text-muted">
+      <p>Think to Draft</p>
+    </footer>
+
+  </main>
+</body>
+</html>
